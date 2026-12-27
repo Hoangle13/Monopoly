@@ -723,12 +723,27 @@
         updateCameraTransform();
       }, { passive: false });
 
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
+      function handleSceneViewportResize() {
+        if (!camera || !renderer) return;
+        const containerEl = document.getElementById('canvas-container');
+        const vv = window.visualViewport;
+        const w = Math.max(1, Math.round((containerEl && containerEl.clientWidth) || (vv && vv.width) || window.innerWidth));
+        const h = Math.max(1, Math.round((containerEl && containerEl.clientHeight) || (vv && vv.height) || window.innerHeight));
+        camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(w, h);
+        if (typeof updateCameraTransform === 'function') updateCameraTransform();
         resizePreviewTurntable();
+      }
+      window.handleSceneViewportResize = handleSceneViewportResize;
+      window.addEventListener('resize', handleSceneViewportResize);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(handleSceneViewportResize, 120);
+        setTimeout(handleSceneViewportResize, 380);
       });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleSceneViewportResize);
+      }
     }
 
     function initPreviewTurntable() {

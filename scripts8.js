@@ -4975,36 +4975,239 @@ function playCloudClosingTransition(onClosed) {
   });
 })();
 /********************************************************************
- * 14. FULLSCREEN MODE (TOÀN MÀN HÌNH) + PHÍM TẮT F
+ * 14. FULLSCREEN MODE (TOÀN MÀN HÌNH ĐA NỀN TẢNG: PC / ANDROID / IPAD / IPHONE)
  ********************************************************************/
 (function initFullscreenFeature() {
-  function isFullscreenNow() {
+  const HIDE_GUIDE_KEY = 'vku_hide_mobile_fs_guide_v1';
+  let compactHudActive = false;
+
+  const ua = navigator.userAgent || '';
+  const isIPhone = /iPhone|iPod/i.test(ua);
+  const isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isIOS = isIPhone || isIPad;
+  const isChromeIOS = /CriOS/i.test(ua);
+  const isFirefoxIOS = /FxiOS/i.test(ua);
+  const isEdgeIOS = /EdgiOS/i.test(ua);
+  const isSafariIOS = isIOS && !isChromeIOS && !isFirefoxIOS && !isEdgeIOS && /Safari/i.test(ua);
+
+  function isStandalonePWA() {
+    return Boolean(
+      window.navigator.standalone === true ||
+      (window.matchMedia && (
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.matchMedia('(display-mode: standalone)').matches
+      ))
+    );
+  }
+
+  function isNativeFullscreenNow() {
     return Boolean(
       document.fullscreenElement ||
       document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
       document.msFullscreenElement
     );
   }
 
-  function toggleFullscreen() {
+  function canUseNativeFullscreen() {
+    if (isIPhone) return false; // Apple khóa hoàn toàn Fullscreen API trên mọi trình duyệt iPhone
     const docEl = document.documentElement;
-    if (!isFullscreenNow()) {
-      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
-      if (req) {
-        req.call(docEl).catch(() => {
-          if (typeof showToast === 'function') {
-            showToast('⚠️ Trình duyệt không cho phép bật toàn màn hình.');
-          }
-        });
+    const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+    const enabled = (
+      document.fullscreenEnabled !== false &&
+      document.webkitFullscreenEnabled !== false &&
+      document.mozFullScreenEnabled !== false
+    );
+    return Boolean(req && enabled);
+  }
+
+  function refresh3DViewport() {
+    const run = () => {
+      if (typeof window.handleSceneViewportResize === 'function') {
+        window.handleSceneViewportResize();
+      } else {
+        window.dispatchEvent(new Event('resize'));
+        if (typeof updateCameraTransform === 'function') updateCameraTransform();
+        if (typeof resizePreviewTurntable === 'function') resizePreviewTurntable();
       }
-    } else {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-      if (exit) exit.call(document);
+    };
+    setTimeout(run, 80);
+    setTimeout(run, 300);
+  }
+
+  function setCompactHudMode(enable, silent = false) {
+    compactHudActive = Boolean(enable);
+    document.body.classList.toggle('compact-hud-mode', compactHudActive);
+    syncFullscreenButtonUI(true);
+    refresh3DViewport();
+    if (!silent && typeof showToast === 'function') {
+      showToast(
+        compactHudActive
+          ? '📱 Đã bật Chế độ Mở rộng góc nhìn (thu gọn HUD tối đa)!'
+          : '📱 Đã khôi phục kích thước giao diện tiêu chuẩn.'
+      );
     }
   }
 
-  function syncFullscreenButtonUI() {
-    const active = isFullscreenNow();
+  function getHideGuidePref() {
+    try {
+      return localStorage.getItem(HIDE_GUIDE_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function openMobileFullscreenGuide() {
+    const modal = document.getElementById('mobile-fullscreen-modal');
+    const bodyEl = document.getElementById('mobile-fs-guide-body');
+    const compactBtn = document.getElementById('btn-mobile-fs-compact');
+    const chk = document.getElementById('chk-hide-mobile-fs-guide');
+    if (!modal || !bodyEl) {
+      setCompactHudMode(!compactHudActive);
+      return;
+    }
+
+    if (chk) {
+      chk.checked = getHideGuidePref();
+    }
+    if (compactBtn) {
+      compactBtn.textContent = '✅ Đã Thu Gọn HUD — Đóng Hộp Thoại';
+    }
+
+    if (isIOS && !isSafariIOS) {
+      bodyEl.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+          ⚠️ Trên iPhone/iPad, hệ điều hành <strong>iOS không cho phép Chrome / trình duyệt khác ẩn thanh địa chỉ</strong> bằng nút bấm web.
+        </div>
+        <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 space-y-1.5">
+          <div class="font-black text-[#0052A5]">✅ Cách mở Toàn màn hình 100% (không thanh tên miền):</div>
+          <ol class="list-decimal pl-4 space-y-1 font-medium">
+            <li>Bấm <strong>Sao Chép Link</strong> bên dưới và dán mở bằng trình duyệt <strong>Safari</strong>.</li>
+            <li>Trong Safari, bấm nút <strong>Chia sẻ (⬆️)</strong> → chọn <strong>Thêm vào Màn hình chính (➕)</strong>.</li>
+            <li>Mở biểu tượng <strong>Cờ Tỷ Phú VKU</strong> từ màn hình chính — game sẽ chạy <strong>Full 100% không còn thanh địa chỉ</strong>!</li>
+          </ol>
+        </div>
+      `;
+    } else if (isIOS && isSafariIOS) {
+      bodyEl.innerHTML = `
+        <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 space-y-1.5">
+          <div class="font-black text-[#0052A5]">🌟 Cách 1: Toàn màn hình 100% như App (Khuyên dùng)</div>
+          <ol class="list-decimal pl-4 space-y-1 font-medium">
+            <li>Bấm nút <strong>Chia sẻ (⬆️)</strong> trên thanh công cụ Safari.</li>
+            <li>Chọn <strong>Thêm vào Màn hình chính (➕)</strong> → bấm <strong>Thêm</strong>.</li>
+            <li>Mở game từ biểu tượng ngoài màn hình chính để ẩn 100% thanh tên miền!</li>
+          </ol>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-medium">
+          <strong>⚡ Cách 2 (nhanh ngay trên Safari):</strong> Bấm biểu tượng góc trái thanh địa chỉ (<strong>aA</strong> hoặc biểu tượng trang) → chọn <strong>Ẩn thanh công cụ</strong>.
+        </div>
+      `;
+    } else {
+      bodyEl.innerHTML = `
+        <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 space-y-1.5">
+          <div class="font-black text-[#0052A5]">📱 Mẹo chơi Toàn màn hình không thanh địa chỉ:</div>
+          <p class="font-medium">
+            Trình duyệt hiện tại đang chặn chế độ toàn màn hình tự động. Bạn có thể bấm menu trình duyệt (<strong>⋮</strong>) → chọn <strong>Thêm vào màn hình chính / Cài đặt ứng dụng</strong> để mở full 100%, hoặc bấm nút bên dưới để thu gọn HUD ngay!
+          </p>
+        </div>
+      `;
+    }
+
+    modal.classList.remove('hidden');
+  }
+
+  function closeMobileFullscreenGuide() {
+    const modal = document.getElementById('mobile-fullscreen-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function toggleFullscreen() {
+    // 1. Nếu người dùng đã mở từ Màn hình chính (PWA Fullscreen) -> dùng nút này để bật/tắt Thu gọn HUD
+    if (isStandalonePWA()) {
+      setCompactHudMode(!compactHudActive);
+      return;
+    }
+
+    const docEl = document.documentElement;
+
+    // 2. Nếu đang ở Native Fullscreen -> thoát mượt mà (hỗ trợ cả Safari không trả về Promise)
+    if (isNativeFullscreenNow()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+      if (exit) {
+        try {
+          const res = exit.call(document);
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch (_) {}
+      }
+      if (compactHudActive) setCompactHudMode(false, true);
+      return;
+    }
+
+    // 3. Thử bật Native Fullscreen trên PC / Android / iPad Safari
+    if (canUseNativeFullscreen()) {
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+      const handleNativeFail = () => {
+        if (compactHudActive) {
+          setCompactHudMode(false);
+          return;
+        }
+        if (getHideGuidePref()) {
+          setCompactHudMode(true);
+        } else {
+          setCompactHudMode(true, true);
+          openMobileFullscreenGuide();
+        }
+      };
+
+      try {
+        let res;
+        if (req === docEl.requestFullscreen) {
+          try {
+            res = req.call(docEl, { navigationUI: 'hide' });
+          } catch (_) {
+            res = req.call(docEl);
+          }
+        } else {
+          res = req.call(docEl);
+        }
+
+        if (res && typeof res.then === 'function') {
+          res.then(() => {
+            refresh3DViewport();
+          }).catch(handleNativeFail);
+        } else {
+          // Safari iPadOS webkitRequestFullscreen trả về undefined -> kiểm tra sau 220ms
+          setTimeout(() => {
+            if (!isNativeFullscreenNow()) {
+              handleNativeFail();
+            } else {
+              refresh3DViewport();
+            }
+          }, 220);
+        }
+        return;
+      } catch (_) {
+        handleNativeFail();
+        return;
+      }
+    }
+
+    // 4. Thiết bị iPhone / Chrome iOS không có Fullscreen API -> Nếu đang thu gọn thì khôi phục, chưa thì thu gọn ngay + hiện hướng dẫn ẩn thanh tên miền 100%
+    if (compactHudActive) {
+      setCompactHudMode(false);
+      return;
+    }
+    if (getHideGuidePref()) {
+      setCompactHudMode(true);
+    } else {
+      setCompactHudMode(true, true);
+      openMobileFullscreenGuide();
+    }
+  }
+
+  function syncFullscreenButtonUI(suppressToast = false) {
+    const nativeActive = isNativeFullscreenNow();
+    const active = nativeActive || compactHudActive;
 
     // 1. Đồng bộ nút tròn bên phải bàn cờ
     const btn = document.getElementById('btn-fullscreen');
@@ -5025,16 +5228,11 @@ function playCloudClosingTransition(onClosed) {
     if (modalIcon) modalIcon.textContent = active ? '🗗' : '⛶';
     if (modalText) modalText.textContent = active ? 'Thu nhỏ' : 'Toàn màn hình';
 
-    if (typeof showToast === 'function') {
-      showToast(active ? '🖥️ Đã bật chế độ Toàn màn hình (Nhấn ESC hoặc F để thoát).' : '🖥️ Đã thoát chế độ Toàn màn hình.');
+    if (!suppressToast && typeof showToast === 'function') {
+      showToast(nativeActive ? '🖥️ Đã bật chế độ Toàn màn hình!' : '🖥️ Đã thoát chế độ Toàn màn hình.');
     }
 
-    // Cập nhật lại khung hình 3D bàn cờ & sân khấu xem trước nhân vật
-    setTimeout(() => {
-      window.dispatchEvent(new Event('resize'));
-      if (typeof updateCameraTransform === 'function') updateCameraTransform();
-      if (typeof resizePreviewTurntable === 'function') resizePreviewTurntable();
-    }, 100);
+    refresh3DViewport();
   }
 
   window.addEventListener('load', () => {
@@ -5042,10 +5240,62 @@ function playCloudClosingTransition(onClosed) {
     const modalFsBtn = document.getElementById('btn-modal-fullscreen');
     if (fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
     if (modalFsBtn) modalFsBtn.addEventListener('click', toggleFullscreen);
+
+    const closeBtn = document.getElementById('btn-close-mobile-fs');
+    if (closeBtn) closeBtn.addEventListener('click', closeMobileFullscreenGuide);
+
+    const compactBtn = document.getElementById('btn-mobile-fs-compact');
+    if (compactBtn) {
+      compactBtn.addEventListener('click', () => {
+        if (!compactHudActive) setCompactHudMode(true, true);
+        closeMobileFullscreenGuide();
+        if (typeof showToast === 'function') {
+          showToast('📱 Đã bật Chế độ Mở rộng góc nhìn! Bấm lại nút 🗗 để khôi phục.');
+        }
+      });
+    }
+
+    const copyBtn = document.getElementById('btn-mobile-fs-copy');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const url = window.location.href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            if (typeof showToast === 'function') showToast('📋 Đã sao chép link! Hãy dán vào Safari để mở toàn màn hình.');
+          }).catch(() => {});
+        } else {
+          const tmp = document.createElement('input');
+          tmp.value = url;
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          tmp.remove();
+          if (typeof showToast === 'function') showToast('📋 Đã sao chép link! Hãy dán vào Safari để mở toàn màn hình.');
+        }
+      });
+    }
+
+    const chk = document.getElementById('chk-hide-mobile-fs-guide');
+    if (chk) {
+      chk.addEventListener('change', () => {
+        try {
+          localStorage.setItem(HIDE_GUIDE_KEY, chk.checked ? '1' : '0');
+        } catch (_) {}
+      });
+    }
+
+    const overlay = document.getElementById('mobile-fullscreen-modal');
+    if (overlay) {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeMobileFullscreenGuide();
+      });
+    }
   });
 
-  document.addEventListener('fullscreenchange', syncFullscreenButtonUI);
-  document.addEventListener('webkitfullscreenchange', syncFullscreenButtonUI);
+  document.addEventListener('fullscreenchange', () => syncFullscreenButtonUI(false));
+  document.addEventListener('webkitfullscreenchange', () => syncFullscreenButtonUI(false));
+  document.addEventListener('mozfullscreenchange', () => syncFullscreenButtonUI(false));
+  document.addEventListener('MSFullscreenChange', () => syncFullscreenButtonUI(false));
 
   // Phím tắt F để bật/tắt nhanh (bỏ qua khi đang gõ tên)
   window.addEventListener('keydown', (e) => {

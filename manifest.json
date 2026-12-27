@@ -1,0 +1,12 @@
+{
+  "name": "Cờ Tỷ Phú VKU 3D",
+  "short_name": "Cờ Tỷ Phú VKU",
+  "description": "Trò chơi Cờ Tỷ Phú VKU 3D tương tác đa nền tảng",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#1a2e35",
+  "theme_color": "#1a2e35"
+}
