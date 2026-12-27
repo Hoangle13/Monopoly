@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cờ Tỷ Phú VKU 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="scripts1.js"></script>
+  <script src="scripts6.js"></script>
+  <script src="board_art.js"></script>
+  <script src="scripts7.js"></script>
+  <script src="scripts8.js"></script>
+
+</head>
+<style>
+  * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: #1a2e35;
+    }
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Corner Player Banners — Đồng bộ trực tiếp bảng màu & họa tiết quả trám bàn cờ VKU chính thức */
+    .player-card {
+      position: absolute;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 2px #264b8c, 0 8px 18px rgba(15, 23, 42, 0.26), inset 0 1px 1px rgba(255,255,255,0.45);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, opacity 0.25s ease;
+      cursor: pointer;
+      width: fit-content;
+      overflow: hidden;
+    }
+    .player-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.11) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.11) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.11) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.11) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      pointer-events: none;
+    }
+    .player-card > * {
+      position: relative;
+      z-index: 1;
+    }
+    .player-card:hover {
+      transform: scale(1.04);
+    }
+    .player-card.active-turn {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 0 5.5px #264b8c, 0 0 22px 6px rgba(255, 214, 31, 0.9), 0 10px 24px rgba(15, 23, 42, 0.38);
+      transform: scale(1.06);
+    }
+    .player-card.bankrupt {
+      opacity: 0.42;
+      filter: grayscale(0.85);
+    }
+    .avatar-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.26);
+      flex-shrink: 0;
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0f2fe 100%);
+    }
+    .avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .money-pill {
+      background: #ffffff;
+      color: #1e3a8a;
+      font-weight: 900;
+      font-size: 0.85rem;
+      padding: 3px 10px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(38, 75, 140, 0.22);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+   /* ====================================================================
+       UPGRADED 3D GLOSSY GO BUTTON + AUTO RISE / SINK ANIMATION
+       ==================================================================== */
+    .go-btn-container {
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .go-btn-container.go-hidden {
+      transform: translateY(115px) scale(0.72);
+      opacity: 0;
+      pointer-events: none !important;
+    }
+
+    .go-arcade-btn {
+      position: relative;
+      min-width: 158px;
+      height: 56px;
+      padding: 0 22px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #ff6b35 0%, #e11d48 58%, #be123c 100%);
+      border: 3px solid #fde047;
+      box-shadow:
+        0 6px 0 #881337,
+        0 12px 24px rgba(225, 29, 72, 0.55),
+        inset 0 2px 3px rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+      animation: goGlowPulse 2s infinite;
+    }
+    /* Vệt sáng bóng quét ngang bề mặt nút */
+    .go-arcade-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -75%;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+      transform: skewX(-22deg);
+      animation: goSheenSweep 2.8s infinite;
+    }
+    .go-arcade-btn:hover {
+      transform: translateY(-3px) scale(1.04);
+      filter: brightness(1.08);
+      box-shadow:
+        0 9px 0 #881337,
+        0 16px 30px rgba(250, 204, 21, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.65);
+    }
+    .go-arcade-btn:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow:
+        0 2px 0 #881337,
+        0 4px 12px rgba(225, 29, 72, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.4);
+    }
+    .go-dice-icon {
+      font-size: 1.55rem;
+      line-height: 1;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+      animation: diceWiggle 1.8s ease-in-out infinite;
+    }
+    .go-label-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.05;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+    .go-main-text {
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+    }
+    .go-sub-text {
+      color: #fef08a;
+      font-weight: 800;
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    @keyframes goGlowPulse {
+      0%, 100% { box-shadow: 0 6px 0 #881337, 0 0 0 0 rgba(253, 224, 71, 0.65), 0 12px 24px rgba(225, 29, 72, 0.55); }
+      50% { box-shadow: 0 6px 0 #881337, 0 0 0 12px rgba(253, 224, 71, 0), 0 14px 28px rgba(225, 29, 72, 0.75); }
+    }
+    @keyframes goSheenSweep {
+      0% { left: -75%; }
+      45%, 100% { left: 135%; }
+    }
+    @keyframes diceWiggle {
+      0%, 100% { transform: rotate(-8deg) scale(1); }
+      50% { transform: rotate(10deg) scale(1.1); }
+    }
+
+    /* Right floating circular controls */
+    .side-circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #56b4f9 0%, #2b82d9 100%);
+      border: 2px solid rgba(255,255,255,0.9);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35), inset 0 2px 3px rgba(255,255,255,0.4);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .side-circle-btn:hover {
+      transform: scale(1.1);
+      filter: brightness(1.1);
+    }
+    .side-circle-btn:active {
+      transform: scale(0.94);
+    }
+    .side-circle-btn.active-toggle {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: #fef08a;
+    }
+
+    /* Carousel Left/Right Buttons */
+    /* Carousel Left/Right Buttons - VKU Bright Theme */
+    .carousel-arrow-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 2px solid #0052A5;
+      color: #0052A5;
+      font-size: 1.1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 82, 165, 0.16);
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .carousel-arrow-btn:hover {
+      background: #0052A5;
+      color: #ffffff;
+      transform: translateY(-50%) scale(1.08);
+    }
+    .carousel-arrow-btn:active {
+      transform: translateY(-50%) scale(0.95);
+    }
+
+    /* VKU Modal Styles */
+    .vku-ribbon {
+      display: flex;
+      height: 8px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .vku-ribbon-red {
+      flex: 1.2;
+      background: #D9232A;
+      clip-path: polygon(0 0, 96% 0, 100% 50%, 96% 100%, 0 100%);
+    }
+    .vku-ribbon-yellow {
+      flex: 1;
+      background: #F5B800;
+      margin-left: -6px;
+      clip-path: polygon(0 0, 96% 0, 100% 50%, 96% 100%, 0 100%, 4% 50%);
+    }
+    .vku-ribbon-blue {
+      flex: 1.2;
+      background: #0052A5;
+      margin-left: -6px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4% 50%);
+    }
+    .char-card {
+      position: relative;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .char-card:hover {
+      border-color: #93c5fd;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+    }
+    .char-card.active {
+      border-color: #D9232A;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+      box-shadow: 0 0 0 3px rgba(245, 184, 0, 0.45), 0 10px 22px rgba(217, 35, 42, 0.15);
+      transform: translateY(-2px) scale(1.02);
+    }
+    .char-card .check-badge { display: none; }
+    .char-card.active .check-badge { display: flex; }
+    .btn-play-vku {
+      background: linear-gradient(135deg, #D9232A 0%, #ef4444 55%, #f59e0b 100%);
+      box-shadow: 0 10px 24px rgba(217, 35, 42, 0.32);
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-play-vku:hover {
+      transform: translateY(-2px) scale(1.015);
+      box-shadow: 0 14px 28px rgba(217, 35, 42, 0.42);
+      filter: brightness(1.04);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.5);
+      border-radius: 8px;
+    }
+
+    /* ====================================================================
+       RESPONSIVE MULTI-PLATFORM (MOBILE PORTRAIT, LANDSCAPE, TABLET & PC)
+       ==================================================================== */
+    #canvas-container, #char-preview-3d {
+      touch-action: none; /* Ngăn trình duyệt cuộn trang khi vuốt xoay/zoom 3D trên cảm ứng */
+    }
+
+    /* 1. Tablet & Màn hình nhỏ (<= 1024px) */
+    /* 1. Tối ưu toàn diện cho Tablet / iPad & Màn hình vừa (<= 1180px) */
+    @media (max-width: 1180px) {
+      /* Thu gọn 4 thẻ người chơi ở 4 góc để nhường không gian cho bàn cờ */
+      .player-card {
+        min-width: 152px;
+        padding: 4px 9px;
+        gap: 6px;
+        border-radius: 10px;
+      }
+      .avatar-box {
+        width: 38px;
+        height: 38px;
+      }
+      .money-pill {
+        font-size: 0.75rem;
+        padding: 2px 7px;
+      }
+
+      /* Ép cụm Top-Center nằm gọn trên 1 hàng duy nhất, không rớt thành 2 tầng */
+      .fixed.top-3.left-1\/2 {
+        max-width: 62vw !important;
+      }
+      .fixed.top-3.left-1\/2 > div:first-child {
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+      }
+      /* Ẩn bớt thanh Kho NH trên Tablet để thanh trên cùng luôn nằm gọn 1 dòng */
+      .fixed.top-3.left-1\/2 .hidden.md\:flex {
+        display: none !important;
+      }
+      #turn-banner,
+      #btn-open-char-select,
+      #btn-open-rules,
+      #btn-leave-game {
+        padding: 5px 10px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
+
+      /* Thu nhỏ dải 7 nút tròn bên phải và ép sát lề để KHÔNG đè lên ô Bắt Đầu (#0) */
+      .fixed.right-3.top-1\/2 {
+        right: 6px !important;
+        gap: 6px !important;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(6px);
+        padding: 6px 4px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+      .side-circle-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .side-circle-btn span {
+        font-size: 0.92rem !important;
+      }
+
+      /* Nâng nhẹ nút GO và tách khoảng trống ở thanh đáy để KHÔNG đè lên nút "0/28 Khế Đất" */
+      .go-diamond-wrap {
+        width: 58px;
+        height: 58px;
+        margin-bottom: 4px;
+      }
+      .go-diamond {
+        width: 46px;
+        height: 46px;
+      }
+      .go-diamond-text {
+        font-size: 0.92rem;
+      }
+      #go-subtext {
+        font-size: 7.5px !important;
+      }
+    }
+
+    /* 2. Điện thoại cầm dọc - Mobile Portrait (<= 640px) */
+    @media (max-width: 640px) {
+      /* Đẩy 2 thẻ người chơi phía trên xuống dưới cụm nút Top-Center để không bao giờ đè nhau */
+      #player-card-0,
+      #player-card-1 {
+        top: 86px !important;
+      }
+      #player-card-0,
+      #player-card-2 {
+        left: 6px !important;
+      }
+      #player-card-1,
+      #player-card-3 {
+        right: 6px !important;
+      }
+      #player-card-2,
+      #player-card-3 {
+        bottom: 54px !important;
+      }
+
+      .player-card {
+        min-width: 124px;
+        max-width: 45vw;
+        padding: 4px 6px;
+        gap: 5px;
+        border-radius: 10px;
+      }
+      .player-card.active-turn {
+        transform: scale(1.03);
+      }
+      .avatar-box {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+      }
+      .money-pill {
+        font-size: 0.68rem;
+        padding: 1.5px 6px;
+        gap: 3px;
+      }
+
+      /* Thu gọn 3 nút chức năng trên cùng thành dạng pill nhỏ gọn trên điện thoại */
+      #btn-open-char-select span:last-child,
+      #btn-open-rules span:last-child,
+      #btn-leave-game span:last-child {
+        display: none;
+      }
+      #btn-open-char-select,
+      #btn-open-rules,
+      #btn-leave-game {
+        padding: 5px 9px !important;
+        font-size: 0.75rem !important;
+      }
+      #turn-banner {
+        padding: 4px 10px !important;
+        font-size: 11px !important;
+      }
+      #toast-banner {
+        font-size: 11px !important;
+        padding: 3px 10px !important;
+        max-width: 92vw;
+      }
+
+      /* Dàn 7 nút tròn bên phải nhỏ gọn và sát mép phải hơn */
+      .side-circle-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .side-circle-btn span {
+        font-size: 0.9rem !important;
+      }
+
+      /* Nút GO kim cương và thanh công cụ đáy vừa vặn ngón tay cái */
+      .go-diamond-wrap {
+        width: 58px;
+        height: 58px;
+      }
+      .go-diamond {
+        width: 46px;
+        height: 46px;
+      }
+      .go-diamond-text {
+        font-size: 0.9rem;
+      }
+      #go-subtext {
+        font-size: 7.5px !important;
+      }
+
+      /* Bảng thông tin ô đất (Tooltip) và Bảng tài sản người chơi tự căn giữa trên màn hình nhỏ */
+      #tile-tooltip {
+        left: 50% !important;
+        top: auto !important;
+        bottom: 64px !important;
+        transform: translateX(-50%) !important;
+        width: min(92vw, 310px) !important;
+        z-index: 35;
+      }
+      #player-asset-panel {
+        right: 50% !important;
+        top: 50% !important;
+        transform: translate(50%, -50%) !important;
+        width: min(92vw, 330px) !important;
+        max-height: 80vh;
+        overflow-y: auto;
+      }
+
+      /* Modal chọn nhân vật 3D vừa khít màn hình điện thoại */
+      #char-select-modal > div {
+        padding: 14px !important;
+        max-height: 94vh;
+        overflow-y: auto;
+      }
+      #char-select-modal .h-64 {
+        height: 190px !important;
+      }
+      .carousel-arrow-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+      }
+      .carousel-arrow-btn:active {
+        transform: translateY(-50%) scale(0.95);
+      }
+      .char-dot-btn {
+        width: 38px !important;
+        height: 38px !important;
+      }
+    }
+
+    /* 3. Điện thoại xoay ngang - Mobile Landscape (chiều cao thấp <= 520px) */
+    @media (max-height: 520px) and (orientation: landscape) {
+      .player-card {
+        min-width: 130px;
+        padding: 3px 7px;
+        gap: 5px;
+      }
+      .avatar-box {
+        width: 28px;
+        height: 28px;
+      }
+      .money-pill {
+        font-size: 0.68rem;
+        padding: 1px 5px;
+      }
+      /* Xếp thanh nút tròn bên phải thành 2 cột dọc gọn gàng khi màn hình thấp */
+      .fixed.right-3.top-1\/2 {
+        display: grid !important;
+        grid-template-columns: repeat(2, auto);
+        gap: 5px !important;
+        right: 6px !important;
+      }
+      .side-circle-btn {
+        width: 32px;
+        height: 32px;
+      }
+      #char-select-modal > div {
+        max-width: 90vw !important;
+        padding: 10px 14px !important;
+        max-height: 94vh;
+        overflow-y: auto;
+      }
+      #char-select-modal .h-64 {
+        height: 145px !important;
+      }
+    }
+
+    @keyframes bankruptShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-8px, -5px) rotate(-1.2deg); }
+      30% { transform: translate(8px, 4px) rotate(1.2deg); }
+      45% { transform: translate(-6px, 5px) rotate(-0.8deg); }
+      60% { transform: translate(6px, -4px) rotate(0.8deg); }
+      75% { transform: translate(-4px, 2px) rotate(-0.4deg); }
+    }
+    .bankrupt-screen-shake {
+      animation: bankruptShake 0.65s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes bankruptBannerPop {
+      0% { opacity: 0; transform: scale(0.45) translateY(-40px); }
+      60% { opacity: 1; transform: scale(1.06) translateY(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .bankrupt-shape-card {
+      clip-path: polygon(4% 0%, 96% 0%, 100% 18%, 100% 82%, 96% 100%, 4% 100%, 0% 82%, 0% 18%);
+      animation: bankruptBannerPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes particleFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(220px) rotate(320deg) scale(0.3); opacity: 0; }
+    }
+    .bankrupt-particle {
+      position: absolute;
+      animation: particleFall 1.8s ease-out forwards;
+      pointer-events: none;
+    }
+
+
+   /* ====================================================================
+       CLASH OF CLANS STYLE CLOUD PARTING TRANSITION (GPU 60FPS)
+       ==================================================================== */
+    #cloud-transition-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.35s ease-out;
+      contain: layout style paint;
+    }
+    #cloud-transition-overlay.visible {
+      opacity: 1;
+    }
+    .cloud-bank {
+      position: absolute;
+      top: -15%;
+      width: 68vw;
+      height: 130vh;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+      transition: transform 3.2s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 2.8s ease-out;
+    }
+    .cloud-bank-left {
+      left: -10vw;
+      transform: translate3d(0, 0, 0);
+    }
+    .cloud-bank-right {
+      right: -10vw;
+      transform: translate3d(0, 0, 0);
+    }
+    #cloud-transition-overlay.parting .cloud-bank-left {
+      transform: translate3d(-82vw, 0, 0);
+      opacity: 0;
+    }
+    #cloud-transition-overlay.parting .cloud-bank-right {
+      transform: translate3d(82vw, 0, 0);
+      opacity: 0;
+    }
+    #cloud-transition-overlay.no-trans .cloud-bank {
+      transition: none !important;
+    }
+    #cloud-transition-overlay.closing .cloud-bank {
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease-in;
+    }
+    .cloud-puff {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 42% 38%,
+        rgba(255, 255, 255, 1) 0%,
+        rgba(241, 245, 249, 0.96) 52%,
+        rgba(203, 213, 225, 0.72) 78%,
+        rgba(203, 213, 225, 0) 100%);
+    }
+
+    /* ====================================================================
+       VKU BRIGHT THEME FOR ACTION MODAL (MUA KHẾ ĐẤT / NÂNG CẤP / THẺ BÀI)
+       ==================================================================== */
+    @keyframes vkuModalPop {
+      0% { opacity: 0; transform: scale(0.92) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .vku-action-card {
+      background: #ffffff;
+      border: 2px solid #dbeafe;
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(0, 82, 165, 0.08);
+      animation: vkuModalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Khung bảng giá & ảnh công trình sáng, thoáng, dễ đọc */
+    #action-modal #modal-stats {
+      background: #f8fafc !important;
+      border: 1.5px solid #e2e8f0 !important;
+      border-radius: 16px;
+      padding: 14px 16px;
+      color: #334155 !important;
+      font-size: 0.8125rem;
+      line-height: 1.45;
+    }
+    #action-modal #modal-stats img {
+      border-radius: 12px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+      margin-bottom: 10px;
+    }
+    /* Tự động chỉnh màu chữ cho sắc nét trên nền trắng */
+    #action-modal #modal-stats .text-white:not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-sky"]) {
+      color: #0f172a !important;
+    }
+    #action-modal #modal-stats .text-slate-200,
+    #action-modal #modal-stats .text-slate-300,
+    #action-modal #modal-stats .text-slate-400 {
+      color: #475569 !important;
+    }
+    #action-modal #modal-stats .text-amber-300,
+    #action-modal #modal-stats .text-amber-400,
+    #action-modal #modal-stats .text-yellow-300 {
+      color: #b45309 !important;
+      font-weight: 800;
+    }
+    #action-modal #modal-stats .text-emerald-300,
+    #action-modal #modal-stats .text-emerald-400 {
+      color: #059669 !important;
+      font-weight: 800;
+    }
+    #action-modal #modal-stats .border-white\/10,
+    #action-modal #modal-stats .border-white\/15 {
+      border-color: #e2e8f0 !important;
+    }
+    #action-modal #modal-stats .bg-slate-900\/90,
+    #action-modal #modal-stats .bg-slate-900\/80,
+    #action-modal #modal-stats .bg-slate-800\/90 {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Nâng cấp nút bấm ở chân hộp thoại theo bộ màu VKU */
+    #action-modal #modal-actions button {
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    #action-modal #modal-actions button:not(:disabled):hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+    /* Nút Bỏ qua / Để sau */
+    #action-modal #modal-actions button.bg-white\/10 {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      border: 1.5px solid #cbd5e1;
+    }
+    #action-modal #modal-actions button.bg-white\/10:hover {
+      background: #e2e8f0 !important;
+    }
+    /* Nút Mua đất / Chấp nhận */
+    #action-modal #modal-actions button.bg-emerald-500 {
+      background: linear-gradient(135deg, #0052A5 0%, #0284c7 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px rgba(0, 82, 165, 0.3);
+    }
+    /* Nút Nâng cấp / Thực hiện thẻ */
+    #action-modal #modal-actions button.bg-amber-400 {
+      background: linear-gradient(135deg, #D9232A 0%, #ef4444 55%, #f59e0b 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px rgba(217, 35, 42, 0.28);
+    }
+    /* Nút Không đủ tiền (bị khóa) */
+    #action-modal #modal-actions button.bg-slate-700 {
+      background: #e2e8f0 !important;
+      color: #94a3b8 !important;
+      border: 1.5px dashed #cbd5e1;
+      box-shadow: none;
+    }
+    /* Làm đậm màu chữ vàng nhạt trên nền trắng cho dễ đọc */
+    #action-modal #modal-stats .text-yellow-200,
+    #action-modal #modal-stats .text-amber-200 {
+      color: #b45309 !important;
+      font-weight: 800;
+    }
+
+   /* Khóa cứng khung ảnh chuẩn tỷ lệ 16:9 (1920 x 1080) trên mọi màn hình */
+    #action-modal #modal-stats img {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 16 / 9 !important;
+      object-fit: cover !important;
+      min-height: 0 !important;
+      max-height: none !important;
+    }
+
+    /* Bố cục ngang 2 cột (Ảnh 16:9 bên trái - Thông tin bên phải) */
+    @media (min-width: 640px) {
+      #action-modal .vku-action-card:has(#modal-stats > img),
+      #action-modal .vku-action-card:has(#modal-stats > div > img) {
+        max-width: 52rem; /* Mở rộng nhẹ (~832px) để khung 16:9 to và cân đối */
+      }
+
+      #action-modal #modal-stats:has(> img),
+      #action-modal #modal-stats:has(> div > img) {
+        display: grid;
+        grid-template-columns: 50% 1fr;
+        column-gap: 22px;
+        row-gap: 4px;
+        align-items: start;
+      }
+
+      /* Cột trái: Khung ảnh 16:9 căn giữa theo chiều dọc */
+      #action-modal #modal-stats:has(> img) > img,
+      #action-modal #modal-stats:has(> div > img) > div:has(> img) {
+        grid-column: 1;
+        grid-row: 1 / span 20;
+        align-self: center;
+        height: auto !important;
+        margin: 0 !important;
+      }
+
+      #action-modal #modal-stats:has(> div > img) > div:has(> img) > img {
+        margin-bottom: 0 !important;
+      }
+
+      /* Cột phải: Toàn bộ thông tin giá mua & bảng tiền thuê */
+      #action-modal #modal-stats:has(> img) > :not(img),
+      #action-modal #modal-stats:has(> div > img) > :not(:has(> img)) {
+        grid-column: 2;
+        margin-top: 0 !important;
+      }
+    }
+    /* Cột trái: Nút 2D/3D ở trên — Khung 16:9 ở giữa — Dòng hướng dẫn ở dưới */
+    .deed-media-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .deed-mode-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .deed-mode-btn {
+      padding: 5px 14px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .deed-mode-btn:hover:not(.active) {
+      color: #0f172a;
+    }
+    .deed-mode-btn.active {
+      background: #0052A5;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 82, 165, 0.28);
+    }
+    .deed-media-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #ffffff;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      background: radial-gradient(circle at 50% 42%, #f0f9ff 0%, #dbeafe 62%, #cbd5e1 100%);
+    }
+    .deed-media-stage > img {
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      object-fit: cover !important;
+    }
+    .deed-media-stage .hidden {
+      display: none !important;
+    }
+    .deed-3d-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    .deed-3d-canvas-wrap:active {
+      cursor: grabbing;
+    }
+    .deed-3d-hint {
+      min-height: 22px;
+      padding: 3px 12px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+    }
+    .deed-3d-hint.is-invisible {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* Giữ nguyên bố cục ngang 2 cột cho cả chế độ 2D và 3D */
+    @media (min-width: 640px) {
+      #action-modal .vku-action-card:has(.deed-media-col) {
+        max-width: 52rem;
+      }
+      #action-modal #modal-stats:has(.deed-media-col) {
+        display: grid;
+        grid-template-columns: 50% 1fr;
+        column-gap: 22px;
+        row-gap: 4px;
+        align-items: start;
+      }
+      #action-modal #modal-stats:has(.deed-media-col) > .deed-media-col,
+      #action-modal #modal-stats:has(.deed-media-col) > div:has(.deed-media-col) {
+        grid-column: 1;
+        grid-row: 1 / span 20;
+        align-self: center;
+        width: 100%;
+        margin: 0 !important;
+      }
+      #action-modal #modal-stats:has(.deed-media-col) > :not(.deed-media-col):not(:has(.deed-media-col)) {
+        grid-column: 2;
+        margin-top: 0 !important;
+      }
+    }
+    /* ====================================================================
+       SÂN KHẤU NHÂN VẬT 3D MINH HỌA THẺ CƠ HỘI & KHÍ VẬN
+       ==================================================================== */
+    .card-scene-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (min-width: 640px) {
+      #action-modal .vku-action-card:has(.card-scene-layout) {
+        max-width: 46rem;
+      }
+      .card-scene-layout {
+        grid-template-columns: 235px 1fr;
+        gap: 20px;
+      }
+    }
+    .card-3d-stage {
+      position: relative;
+      width: 100%;
+      height: 235px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+    }
+    .card-3d-stage.mood-good {
+      background: radial-gradient(circle at 50% 35%, #fefce8 0%, #dcfce7 58%, #86efac 100%);
+    }
+    .card-3d-stage.mood-bad {
+      background: radial-gradient(circle at 50% 35%, #fff1f2 0%, #fee2e2 58%, #fca5a5 100%);
+    }
+    .card-3d-stage.mood-jail {
+      background: radial-gradient(circle at 50% 35%, #e2e8f0 0%, #94a3b8 60%, #475569 100%);
+    }
+    .card-3d-stage.mood-move {
+      background: radial-gradient(circle at 50% 35%, #f0f9ff 0%, #bae6fd 60%, #7dd3fc 100%);
+    }
+    .card-3d-stage.mood-vip {
+      background: radial-gradient(circle at 50% 35%, #fefce8 0%, #fef08a 55%, #f59e0b 100%);
+    }
+    .card-3d-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    @keyframes bubblePopIn {
+      0% { opacity: 0; transform: translateX(-50%) scale(0.6) translateY(8px); }
+      70% { opacity: 1; transform: translateX(-50%) scale(1.06) translateY(-2px); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
+    }
+    .card-speech-bubble {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      max-width: 90%;
+      background: #ffffff;
+      color: #0f172a !important;
+      font-size: 11.5px;
+      font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 2.5px solid #0f172a;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2);
+      animation: bubblePopIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .card-speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 7px 0 7px;
+      border-style: solid;
+      border-color: #0f172a transparent transparent transparent;
+    }
+    .card-effect-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .card-effect-pill.mood-good { background: #dcfce7; color: #15803d !important; border: 1.5px solid #86efac; }
+    .card-effect-pill.mood-bad  { background: #fee2e2; color: #b91c1c !important; border: 1.5px solid #fca5a5; }
+    .card-effect-pill.mood-jail { background: #1e293b; color: #fde047 !important; border: 1.5px solid #f59e0b; }
+    .card-effect-pill.mood-move { background: #e0f2fe; color: #0369a1 !important; border: 1.5px solid #7dd3fc; }
+    .card-effect-pill.mood-vip  { background: #fef9c3; color: #a16207 !important; border: 1.5px solid #facc15; }
+    .card-title-highlight {
+      font-size: 1.08rem;
+      font-weight: 900;
+      line-height: 1.3;
+      color: #0f172a !important;
+      margin-top: 8px;
+    }
+    .card-desc-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      color: #334155 !important;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .card-player-tag {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff !important;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    /* ====================================================================
+       VKU BRIGHT THEME FOR TILE TOOLTIP (BẰNG KHOÁN NỔI)
+       ==================================================================== */
+    .vku-tooltip-card {
+      background: #ffffff;
+      border: 2px solid #bfdbfe;
+      border-radius: 20px;
+      box-shadow: 0 18px 42px rgba(0, 82, 165, 0.22), 0 0 0 1px rgba(245, 184, 0, 0.25);
+      contain: layout style paint;
+      will-change: transform;
+    }
+    #tile-tooltip #tooltip-details {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 11px;
+      color: #334155;
+    }
+    #tile-tooltip #tooltip-details img {
+      border-radius: 10px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+      margin-bottom: 8px;
+    }
+    /* Tự động chỉnh màu chữ cho sắc nét trên nền trắng */
+    #tile-tooltip #tooltip-details .text-white {
+      color: #0f172a !important;
+    }
+    #tile-tooltip #tooltip-details .text-slate-200,
+    #tile-tooltip #tooltip-details .text-slate-300,
+    #tile-tooltip #tooltip-details .text-slate-400 {
+      color: #475569 !important;
+    }
+    #tile-tooltip #tooltip-details .text-amber-300,
+    #tile-tooltip #tooltip-details .text-amber-200,
+    #tile-tooltip #tooltip-details .text-yellow-200,
+    #tile-tooltip #tooltip-details .text-yellow-300 {
+      color: #b45309 !important;
+      font-weight: 800;
+    }
+    #tile-tooltip #tooltip-details .text-emerald-300,
+    #tile-tooltip #tooltip-details .text-emerald-400 {
+      color: #059669 !important;
+      font-weight: 800;
+    }
+    #tile-tooltip #tooltip-details .border-white\/10,
+    #tile-tooltip #tooltip-details .border-white\/15 {
+      border-color: #e2e8f0 !important;
+    }
+    .vku-tooltip-close-btn {
+      background: linear-gradient(135deg, #0052A5 0%, #0284c7 100%);
+      box-shadow: 0 4px 12px rgba(0, 82, 165, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .vku-tooltip-close-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    /* VKU Bright Theme cho bảng Tài Sản Người Chơi */
+    .vku-player-panel {
+      background: #ffffff;
+      border: 2px solid #bfdbfe;
+      border-radius: 22px;
+      box-shadow: 0 20px 48px rgba(0, 82, 165, 0.24), 0 0 0 1px rgba(245, 184, 0, 0.28);
+    }
+    #player-panel-props-list::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    #player-panel-props-list::-webkit-scrollbar-thumb {
+      background: #93c5fd;
+      border-radius: 8px;
+    }
+    /* VKU Bright Theme cho thanh cuộn & thẻ bài trong Drawer */
+    #drawer-modal #drawer-body::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 8px;
+    }
+    #drawer-modal #drawer-body::-webkit-scrollbar-thumb {
+      background: #93c5fd;
+      border-radius: 8px;
+    }
+    .vku-card-item {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+    .vku-card-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 28px rgba(0, 82, 165, 0.14);
+    }
+    #drawer-modal #drawer-body {
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
+.vku-card-item {
+  contain: layout style paint;
+}
+/* Hiệu ứng mờ dần mượt mà cho bảng chọn nhân vật */
+    #char-select-modal {
+      opacity: 1;
+      transition: opacity 0.6s ease-out;
+    }
+    #char-select-modal.fading-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    /* Hiệu ứng trượt ra/vào 4 mép màn hình kèm mờ dần cho toàn bộ HUD khi chạy Trailer */
+    .player-card,
+    div:has(> div > #turn-banner),
+    div:has(> #btn-speed),
+    div:has(> #go-btn-wrapper) {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, box-shadow 0.25s ease !important;
+      will-change: transform, opacity;
+    }
+
+    /* Trạng thái ẩn chung: mờ hẳn và tắt bấm */
+    body.trailer-mode-active .player-card,
+    body.trailer-mode-active div:has(> div > #turn-banner),
+    body.trailer-mode-active div:has(> #btn-speed),
+    body.trailer-mode-active div:has(> #go-btn-wrapper),
+    body.trailer-mode-active #tile-tooltip,
+    body.trailer-mode-active #player-asset-panel {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* 2 thẻ người chơi bên trái -> trượt sang trái */
+    body.trailer-mode-active #player-card-0,
+    body.trailer-mode-active #player-card-2 {
+      transform: translate3d(-135%, 0, 0) !important;
+    }
+
+    /* 2 thẻ người chơi bên phải -> trượt sang phải */
+    body.trailer-mode-active #player-card-1,
+    body.trailer-mode-active #player-card-3 {
+      transform: translate3d(135%, 0, 0) !important;
+    }
+
+    /* Thanh lượt chơi phía trên -> trượt lên trên (giữ nguyên căn giữa ngang -50%) */
+    body.trailer-mode-active div:has(> div > #turn-banner) {
+      transform: translate3d(-50%, -160%, 0) !important;
+    }
+
+    /* Dải nút tròn bên phải -> trượt sang phải (giữ nguyên căn giữa dọc -50%) */
+    body.trailer-mode-active div:has(> #btn-speed) {
+      transform: translate3d(160%, -50%, 0) !important;
+    }
+
+    /* Nút GO & thanh công cụ đáy -> trượt xuống dưới */
+    body.trailer-mode-active div:has(> #go-btn-wrapper) {
+      transform: translate3d(0, 140%, 0) !important;
+    }
+
+    /* ====================================================================
+       HIỆU ỨNG Ô RỚT MÔN (#30): VIỀN ĐỎ CẢNH BÁO, DẤU MỘC "F", RUNG NHẸ
+       ==================================================================== */
+    @keyframes rotMonVignettePulse {
+      0%   { opacity: 0; }
+      18%  { opacity: 1; }
+      52%  { opacity: 0.65; }
+      72%  { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+    #rot-mon-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(220, 38, 38, 0) 48%, rgba(220, 38, 38, 0.42) 86%, rgba(153, 27, 27, 0.72) 100%);
+      animation: rotMonVignettePulse 1.05s ease-out forwards;
+    }
+    @keyframes rotMonStampSlam {
+      0%   { opacity: 0; transform: rotate(-22deg) scale(2.8); filter: blur(2px); }
+      55%  { opacity: 1; transform: rotate(-12deg) scale(0.92); filter: blur(0); }
+      75%  { opacity: 1; transform: rotate(-14deg) scale(1.04); }
+      100% { opacity: 1; transform: rotate(-13deg) scale(1); }
+    }
+    .rot-mon-stamp {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 15;
+      padding: 3px 10px;
+      border: 3px solid #dc2626;
+      border-radius: 8px;
+      background: rgba(254, 242, 242, 0.94);
+      color: #dc2626 !important;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28), inset 0 0 0 1.5px rgba(220, 38, 38, 0.25);
+      pointer-events: none;
+      animation: rotMonStampSlam 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    }
+    @keyframes rotMonModalShake {
+      0%, 100% { transform: translateX(0); }
+      18%      { transform: translateX(-7px) rotate(-0.6deg); }
+      36%      { transform: translateX(6px) rotate(0.6deg); }
+      54%      { transform: translateX(-4px) rotate(-0.3deg); }
+      72%      { transform: translateX(3px) rotate(0.2deg); }
+    }
+    .rot-mon-shake {
+      animation: rotMonModalShake 0.44s ease-out;
+    }
+
+    /* ====================================================================
+       THẺ CƠ HỘI & KHÍ VẬN VẬT LÝ 2 MẶT CHÍNH THỨC (3D FLIP MƯỢT 60FPS)
+       ==================================================================== */
+    #action-modal.real-card-mode {
+      background: rgba(15, 23, 42, 0.56);
+    }
+    #action-modal.real-card-mode .vku-action-card {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      max-width: 560px !important;
+      overflow: visible !important;
+      max-height: none !important;
+    }
+    #action-modal.real-card-mode .vku-ribbon,
+    #action-modal.real-card-mode #modal-color-bar,
+    #action-modal.real-card-mode #modal-title,
+    #action-modal.real-card-mode #modal-badge,
+    #action-modal.real-card-mode #modal-desc {
+      display: none !important;
+    }
+    #action-modal.real-card-mode .vku-action-card > div.p-5 {
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    #action-modal.real-card-mode #modal-stats {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      margin-top: 0 !important;
+      box-shadow: none !important;
+      display: block !important;
+      overflow: visible !important;
+    }
+    #action-modal.real-card-mode #modal-stats img {
+      width: 100% !important;
+      height: 100% !important;
+      aspect-ratio: auto !important;
+      object-fit: cover !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+    #action-modal.real-card-mode #modal-actions {
+      margin-top: 14px !important;
+      padding-top: 0 !important;
+      border-top: none !important;
+      justify-content: center !important;
+    }
+
+    .vku-real-card-wrap {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+    }
+    .vku-real-card-topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    .vku-real-card-player-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.32);
+      letter-spacing: 0.01em;
+    }
+    .vku-real-card-balance-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 900;
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+    }
+
+    /* Sân khấu phối cảnh 3D cho lá bài vật lý tỉ lệ chuẩn 3940x2514 (1.567:1) */
+    .vku-real-card-stage {
+      width: 100%;
+      perspective: 1400px;
+      -webkit-perspective: 1400px;
+    }
+    .vku-real-card-3d {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 960 / 612;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform: translate3d(0, 0, 0) scale(1) rotateZ(0deg) rotateX(var(--tilt-x, 0deg)) rotateY(0deg);
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      will-change: transform;
+      border-radius: 22px;
+    }
+    /* [KHÔNG ĐƯỢC XÓA] Trạng thái bàn giao liền mạch 3D <-> 2D cho thẻ Cơ Hội / Khí Vận */
+    .vku-real-card-3d.is-entering {
+      transform: translate3d(var(--from-x, 0px), var(--from-y, 34px), 0) scale(var(--from-scale, 0.45)) rotateZ(var(--from-rot, -8deg)) rotateX(var(--from-rx, 36deg)) rotateY(180deg);
+      transition: none !important;
+    }
+    .vku-real-card-3d.is-returning {
+      transform: translate3d(var(--to-x, 0px), var(--to-y, 40px), 0) scale(var(--to-scale, 0.38)) rotateZ(var(--to-rot, -8deg)) rotateX(42deg) rotateY(180deg) !important;
+      transition: transform 0.42s cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+      pointer-events: none !important;
+    }
+    .vku-real-card-wrap.is-flying-in .vku-real-card-topbar,
+    .vku-real-card-wrap.is-flying-in .vku-real-card-flip-hint {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: none;
+    }
+    .vku-real-card-wrap .vku-real-card-topbar,
+    .vku-real-card-wrap .vku-real-card-flip-hint {
+      transition: opacity 0.36s ease 0.28s, transform 0.36s ease 0.28s;
+    }
+    .vku-real-card-3d.is-flipped-back {
+      transform: rotateY(180deg);
+    }
+    .vku-real-card-3d.is-tilting {
+      transition: transform 0.12s ease-out;
+      transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    }
+    .vku-real-card-3d.is-flipped-back.is-tilting {
+      transform: rotateY(calc(180deg + var(--tilt-y, 0deg))) rotateX(var(--tilt-x, 0deg));
+    }
+
+    .vku-real-card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #ffffff;
+      /* Độ dày giấy bìa cứng & bóng đổ thật như cầm thẻ Monopoly trên tay */
+      box-shadow:
+        0 24px 52px rgba(15, 23, 42, 0.44),
+        0 8px 18px rgba(15, 23, 42, 0.24),
+        0 3px 0 #e2e8f0,
+        0 5px 0 #cbd5e1,
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+    }
+    .vku-real-card-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+    .vku-real-card-back {
+      transform: rotateY(180deg);
+    }
+    /* Ánh bóng cán mờ giấy in cao cấp trượt nhẹ khi nghiêng thẻ */
+    .vku-real-card-gloss {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 22px;
+      background: linear-gradient(
+        125deg,
+        rgba(255, 255, 255, 0.28) 0%,
+        rgba(255, 255, 255, 0.08) 28%,
+        rgba(255, 255, 255, 0) 52%,
+        rgba(15, 23, 42, 0.06) 100%
+      );
+      mix-blend-mode: overlay;
+    }
+    .vku-real-card-flip-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.68);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: opacity 0.28s ease;
+    }
+
+    /* ====================================================================
+       HIỆU ỨNG XÌA BÀI QUẠT 5 LÁ -> RÚT 1 LÁ -> LẬT THÀNH LÁ ĐÃ CHỌN (60FPS)
+       ==================================================================== */
+    .vku-fan-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 960 / 612;
+      perspective: 1500px;
+      -webkit-perspective: 1500px;
+    }
+    .vku-fan-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform: translate3d(0, 26px, 0) rotateZ(0deg) scale(0.42) rotateY(180deg);
+      opacity: 0;
+      transition:
+        transform 0.50s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .vku-fan-card.is-fanned {
+      transform: translate3d(var(--fx, 0%), var(--fy, 0%), 0) rotateZ(var(--frot, 0deg)) scale(0.52) rotateY(180deg);
+      opacity: 1;
+      transition-delay: var(--fdelay, 0ms);
+    }
+    .vku-fan-stage.can-pick .vku-fan-card.is-fanned {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .vku-fan-stage.can-pick .vku-fan-card.is-fanned:hover {
+      transition-delay: 0ms;
+      transition-duration: 0.22s;
+      transform: translate3d(var(--fx, 0%), calc(var(--fy, 0%) - 15%), 0) rotateZ(var(--frot, 0deg)) scale(0.58) rotateY(180deg);
+      z-index: 25 !important;
+    }
+    .vku-fan-stage.can-pick .vku-fan-card.is-fanned:hover .vku-real-card-back {
+      box-shadow:
+        0 0 0 4px #fde047,
+        0 22px 44px rgba(250, 204, 21, 0.45),
+        0 8px 18px rgba(15, 23, 42, 0.32);
+    }
+    .vku-fan-card.is-pulling {
+      transition-delay: 0ms !important;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transform: translate3d(var(--fx, 0%), calc(var(--fy, 0%) - 24%), 0) rotateZ(calc(var(--frot, 0deg) * 0.35)) scale(0.64) rotateY(180deg);
+      opacity: 1;
+      z-index: 30 !important;
+      pointer-events: none;
+    }
+    .vku-fan-card.is-pulling .vku-real-card-back {
+      box-shadow:
+        0 0 0 5px #fde047,
+        0 26px 56px rgba(250, 204, 21, 0.55),
+        0 8px 20px rgba(15, 23, 42, 0.36);
+    }
+    .vku-fan-card.is-dismissed {
+      transition-delay: 0ms !important;
+      transition: transform 0.36s cubic-bezier(0.4, 0, 1, 1), opacity 0.28s ease;
+      transform: translate3d(calc(var(--fx, 0%) * 0.35), 46%, 0) rotateZ(0deg) scale(0.34) rotateY(180deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .vku-fan-card.is-revealed {
+      transition-delay: 0ms !important;
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1) rotateY(0deg);
+      opacity: 1;
+      z-index: 35 !important;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .vku-fan-card.is-revealed.is-flipped-back {
+      transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1) rotateY(180deg);
+    }
+    .vku-fan-card.is-revealed.is-tilting {
+      transition: transform 0.12s ease-out;
+      transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    }
+    .vku-fan-card.is-revealed.is-flipped-back.is-tilting {
+      transform: rotateY(calc(180deg + var(--tilt-y, 0deg))) rotateX(var(--tilt-x, 0deg));
+    }
+    #action-modal.real-card-mode #modal-actions.is-waiting-pick {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.30s ease, transform 0.30s ease;
+    }
+    #action-modal.real-card-mode #modal-actions {
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+
+    /* Thẻ vật lý lật 2 mặt trong ngăn kéo xem danh sách thẻ */
+    .vku-drawer-flip-stage {
+      perspective: 1000px;
+      -webkit-perspective: 1000px;
+      cursor: pointer;
+    }
+    .vku-drawer-flip-inner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 960 / 612;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 16px;
+      will-change: transform;
+    }
+    .vku-drawer-flip-stage:hover .vku-drawer-flip-inner:not(.is-flipped) {
+      transform: translateY(-3px) rotateX(3deg);
+    }
+    .vku-drawer-flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .vku-drawer-flip-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #ffffff;
+      box-shadow:
+        0 10px 24px rgba(15, 23, 42, 0.16),
+        0 2px 0 #e2e8f0,
+        0 4px 0 #cbd5e1;
+    }
+    .vku-drawer-flip-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+    .vku-drawer-flip-back {
+      transform: rotateY(180deg);
+    }
+</style>
+<body>
+
+  <!-- 3D Three.js Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Player: Lê Văn Cườm (Đỏ VKU chuẩn bàn cờ) -->
+  <div id="player-card-0" class="player-card top-3 left-3" title="Nhấn để định vị nhân vật & xem tài sản" style="background: linear-gradient(135deg, #ef262d 0%, #d41b22 100%);">
+    <div class="avatar-box">
+      <img id="player-avatar-0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Lê Văn Cườm" class="max-w-full h-auto" />
+      <span id="badge-ai-0" class="hidden absolute bottom-0 right-0 bg-[#1e3a8a]/90 text-[9px] text-white px-1 font-bold">MÁY</span>
+      <span id="badge-jail-0" class="hidden absolute top-0 left-0 bg-[#ffd61f] text-[#1e3a8a] text-[9px] px-1 font-black">🔒HỌC LẠI</span>
+    </div>
+    <div class="flex flex-col">
+      <div class="flex items-center justify-between gap-1.5">
+        <span id="player-name-0" class="text-white font-black text-xs sm:text-sm drop-shadow-sm">Lê Văn Cườm</span>
+      </div>
+      <div class="money-pill mt-1">
+        <span id="player-money-0">$200</span>
+        <span class="text-emerald-600">💵</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Right Player: Ngọc Phụng (Xanh Dương VKU chuẩn bàn cờ) -->
+  <div id="player-card-1" class="player-card top-3 right-3 flex-row-reverse text-right" title="Nhấn để định vị nhân vật & xem tài sản" style="background: linear-gradient(135deg, #2d6fd6 0%, #1e4b9e 100%);">
+    <div class="avatar-box">
+      <img id="player-avatar-1" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Ngọc Phụng" class="max-w-full h-auto" />
+      <span id="badge-ai-1" class="absolute bottom-0 left-0 bg-[#1e3a8a]/90 text-[9px] text-white px-1 font-bold">MÁY</span>
+      <span id="badge-jail-1" class="hidden absolute top-0 right-0 bg-[#ffd61f] text-[#1e3a8a] text-[9px] px-1 font-black">🔒HỌC LẠI</span>
+    </div>
+    <div class="flex flex-col items-end">
+      <div class="flex items-center justify-end gap-1.5">
+        <span id="player-name-1" class="text-white font-black text-xs sm:text-sm drop-shadow-sm">Ngọc Phụng</span>
+      </div>
+      <div class="money-pill mt-1">
+        <span id="player-money-1">$200</span>
+        <span class="text-emerald-600">💵</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Player: Trần Thảo (Vàng VKU chuẩn bàn cờ + chữ xanh VKU sắc nét) -->
+  <div id="player-card-2" class="player-card bottom-14 left-3" title="Nhấn để định vị nhân vật & xem tài sản" style="background: linear-gradient(135deg, #ffd61f 0%, #f5b800 100%);">
+    <div class="avatar-box">
+      <img id="player-avatar-2" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Trần Thảo" class="max-w-full h-auto" />
+      <span id="badge-ai-2" class="absolute bottom-0 right-0 bg-[#1e3a8a]/90 text-[9px] text-white px-1 font-bold">MÁY</span>
+      <span id="badge-jail-2" class="hidden absolute top-0 left-0 bg-[#ef262d] text-white text-[9px] px-1 font-black">🔒HỌC LẠI</span>
+    </div>
+    <div class="flex flex-col">
+      <div class="money-pill mb-1">
+        <span id="player-money-2">$200</span>
+        <span class="text-emerald-600">💵</span>
+      </div>
+      <div class="flex items-center justify-between gap-1.5">
+        <span id="player-name-2" class="text-[#1e3a8a] font-black text-xs sm:text-sm">Trần Thảo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Player: Hoàng Hằng (Xanh Lá VKU tươi chuẩn ô Khu D-E & tiền trên bàn cờ) -->
+  <div id="player-card-3" class="player-card bottom-14 right-3 flex-row-reverse text-right" title="Nhấn để định vị nhân vật & xem tài sản" style="background: linear-gradient(135deg, #33b55c 0%, #229648 100%);">
+    <div class="avatar-box">
+      <img id="player-avatar-3" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Hoàng Hằng" class="max-w-full h-auto" />
+      <span id="badge-ai-3" class="absolute bottom-0 left-0 bg-[#1e3a8a]/90 text-[9px] text-white px-1 font-bold">MÁY</span>
+      <span id="badge-jail-3" class="hidden absolute top-0 right-0 bg-[#ffd61f] text-[#1e3a8a] text-[9px] px-1 font-black">🔒HỌC LẠI</span>
+    </div>
+    <div class="flex flex-col items-end">
+      <div class="money-pill mb-1">
+        <span id="player-money-3">$200</span>
+        <span class="text-emerald-600">💵</span>
+      </div>
+      <div class="flex items-center justify-end gap-1.5">
+        <span id="player-name-3" class="text-white font-black text-xs sm:text-sm drop-shadow-sm">Hoàng Hằng</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Center Turn & Action Banner + Bank Inventory + Character Picker -->
+  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex flex-col items-center gap-1.5 w-auto max-w-[94vw]">
+    <div class="flex flex-wrap items-center justify-center gap-2 pointer-events-auto">
+      <div id="turn-banner" class="bg-slate-900/90 text-white px-3.5 py-1.5 rounded-full border border-white/25 shadow-xl flex items-center gap-2 text-xs sm:text-sm font-bold" style="background: rgba(15, 23, 42, 0.92);">
+        <span id="turn-dot" class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+        <span id="turn-text">Lượt của: Lê Văn Cườm</span>
+        <span id="doubles-badge" class="hidden bg-emerald-400 text-slate-950 font-black px-2 py-0.5 rounded text-[11px]">ĐÔI x1</span>
+        <span id="dice-result-badge" class="hidden bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded-md text-xs">🎲 6 + 6 = 12</span>
+      </div>
+
+      <!-- Bank Houses & Hotels Limit Indicator -->
+      <div class="hidden md:flex items-center gap-2 bg-slate-900/85 text-white px-3 py-1.5 rounded-full border border-white/20 text-xs font-bold shadow-lg" style="background: rgba(15, 23, 42, 0.90);" title="Giới hạn Ngân hàng: Tối đa 32 Nhà xanh & 12 Khách sạn đỏ">
+        <span class="text-sky-300">🏦 Kho NH:</span>
+        <span id="bank-houses-count" class="text-emerald-300">🏠 32/32</span>
+        <span>•</span>
+        <span id="bank-hotels-count" class="text-rose-300">🏨 12/12</span>
+      </div>
+    </div>
+
+    <div id="toast-banner" class="transition-all duration-300 opacity-0 transform -translate-y-2 bg-black/85 text-amber-300 text-xs sm:text-sm font-semibold px-3.5 py-1 rounded-lg border border-amber-400/30 shadow-lg text-center">
+      Chào mừng đến với Cờ Tỷ Phú VKU 3D!
+    </div>
+  </div>
+
+  <!-- Right Floating Circular Buttons -->
+  <div class="fixed right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2.5">
+    <button id="btn-speed" class="side-circle-btn" title="Tốc độ nhanh">
+      <span class="text-lg">⚡</span>
+    </button>
+    <button id="btn-camera" class="side-circle-btn" title="Đổi góc máy 3D (Cận cảnh / Toàn cảnh / Theo nhân vật)">
+      <span class="text-lg">🎥</span>
+    </button>
+    <button id="btn-sound" class="side-circle-btn active-toggle" title="Bật/Tắt Âm thanh">
+      <span id="sound-icon" class="text-lg">🔇</span>
+    </button>
+    <button id="btn-pause" class="side-circle-btn" title="Cài đặt ván chơi">
+      <span class="text-sm font-black tracking-tighter">||</span>
+    </button>
+    <button id="btn-zoom" class="side-circle-btn" title="Thu phóng bàn cờ">
+      <span class="text-lg">🔍</span>
+    </button>
+    <button id="btn-fullscreen" class="side-circle-btn" title="Bật/Tắt Toàn màn hình (Phím F)">
+      <span id="fullscreen-icon" class="text-lg">⛶</span>
+    </button>
+  </div>
+
+  <!-- Selected Tile Floating Bằng Khoán (Title Deed Tooltip) -->
+  <!-- Selected Tile Floating Bằng Khoán (Title Deed Tooltip - VKU Bright Theme) -->
+  <div id="tile-tooltip" class="hidden fixed left-4 top-1/2 -translate-y-1/2 z-20 vku-tooltip-card w-72 pointer-events-auto overflow-hidden">
+    <!-- Thanh ruy-băng 3 màu Đỏ - Vàng - Xanh VKU trên đỉnh -->
+    <div class="vku-ribbon">
+      <div class="vku-ribbon-red"></div>
+      <div class="vku-ribbon-yellow"></div>
+      <div class="vku-ribbon-blue"></div>
+    </div>
+
+    <div class="p-3.5 text-slate-800">
+      <div id="tooltip-header" class="h-2.5 rounded-full mb-2.5 bg-[#0052A5]"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h4 id="tooltip-title" class="font-black text-base text-[#0052A5] leading-tight">Tòa nhà hành chính</h4>
+        <span id="tooltip-index" class="shrink-0 text-[11px] bg-blue-50 text-[#0052A5] border border-blue-200 px-2 py-0.5 rounded-full font-extrabold">Ô #39</span>
+      </div>
+      <p id="tooltip-region" class="text-xs text-slate-500 font-semibold mt-0.5">Nhóm Xanh Đậm</p>
+      <div id="tooltip-details" class="mt-2.5 pt-2.5 border-t border-slate-200 text-xs space-y-1"></div>
+      <button id="btn-close-tooltip" class="mt-3 w-full py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer vku-tooltip-close-btn">Đóng</button>
+    </div>
+  </div>
+
+  <!-- Floating Player Asset & Location Inspector Panel (Opens when clicking any Player Card) -->
+  <!-- Floating Player Asset & Location Inspector Panel (VKU Bright Theme) -->
+  <div id="player-asset-panel" class="hidden fixed right-4 top-1/2 -translate-y-1/2 z-30 vku-player-panel text-slate-800 w-80 max-w-[92vw] pointer-events-auto overflow-hidden">
+    <!-- Thanh ruy-băng 3 màu Đỏ - Vàng - Xanh VKU trên đỉnh -->
+    <div class="vku-ribbon">
+      <div class="vku-ribbon-red"></div>
+      <div class="vku-ribbon-yellow"></div>
+      <div class="vku-ribbon-blue"></div>
+    </div>
+
+    <div class="p-4">
+      <div id="player-panel-color-bar" class="h-2 rounded-full mb-3 bg-[#0052A5]"></div>
+
+      <!-- Thông tin nhân vật -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <img id="player-panel-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Avatar" class="w-12 h-12 rounded-xl bg-gradient-to-b from-blue-50 to-amber-50 p-1 object-contain border-2 border-[#F5B800] shadow-sm max-w-full h-auto" />
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h4 id="player-panel-name" class="font-black text-base text-[#0052A5] leading-tight">Trần Thảo</h4>
+              <span id="player-panel-role" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-blue-50 text-[#0052A5] border border-blue-200">MÁY</span>
+            </div>
+            <p id="player-panel-location" class="text-[11px] text-[#0052A5] font-semibold mt-0.5">📍 Đang ở Ô #0 (Bắt đầu)</p>
+          </div>
+        </div>
+        <button id="btn-close-player-panel" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-[#D9232A] text-slate-500 hover:text-white flex items-center justify-center font-black text-xs transition cursor-pointer" title="Đóng">✕</button>
+      </div>
+
+      <!-- Thẻ Tiền Mặt & Tổng Tài Sản -->
+      <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+        <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5">
+          <div class="text-[10px] text-emerald-700 font-extrabold uppercase tracking-wide">💵 Tiền Mặt</div>
+          <div id="player-panel-cash" class="text-base font-black text-emerald-600 mt-0.5">$200</div>
+        </div>
+        <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-2.5">
+          <div class="text-[10px] text-amber-700 font-extrabold uppercase tracking-wide">💎 Tổng Tài Sản</div>
+          <div id="player-panel-networth" class="text-base font-black text-amber-600 mt-0.5">$200</div>
+        </div>
+      </div>
+
+      <!-- Thẻ Miễn Học Lại & Số Khế Đất -->
+      <div class="flex items-center justify-between text-xs bg-blue-50/70 border border-blue-200/80 rounded-xl px-3 py-2 mt-2.5">
+        <span class="text-slate-600 font-semibold">🎟️ Miễn Học Lại: <strong id="player-panel-cards" class="text-[#D9232A] font-black">0 thẻ</strong></span>
+        <span class="text-slate-600 font-semibold">🏠 Khế đất: <strong id="player-panel-deed-count" class="text-[#0052A5] font-black">0 ô</strong></span>
+      </div>
+
+      <!-- Danh sách Nhà & Đất Đang Sở Hữu -->
+      <div class="mt-3.5">
+        <div class="text-xs font-black text-[#0052A5] mb-1.5 flex items-center justify-between">
+          <span>🏘️ Nhà &amp; Đất Đang Sở Hữu</span>
+          <span class="text-[10px] text-slate-400 font-semibold">Nhấn để xem</span>
+        </div>
+        <div id="player-panel-props-list" class="max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+
+      <!-- Cụm nút định vị Camera theo màu VKU -->
+      <div class="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-slate-100">
+        <button id="btn-refocus-player" class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-[#D9232A] to-[#f59e0b] hover:brightness-105 text-white font-black text-xs flex items-center justify-center gap-1 shadow-md cursor-pointer transition">
+          <span>🎯</span><span>Tới Nhân Vật</span>
+        </button>
+        <button id="btn-reset-board-cam" class="py-2 px-2.5 rounded-xl bg-[#0052A5] hover:bg-blue-700 text-white font-extrabold text-xs flex items-center justify-center gap-1 shadow-md cursor-pointer transition">
+          <span>🗺️</span><span>Toàn Bàn Cờ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Control Bar & Central GO Button -->
+  <!-- Bottom Control Bar & Central GO Button -->
+  <div class="fixed bottom-0 inset-x-0 z-20 flex flex-col items-center pointer-events-none">
+    <!-- Central 3D Glossy GO Button (Đã nâng cao lên khỏi thanh đen) -->
+    <div id="go-btn-wrapper" class="go-btn-container pointer-events-auto mb-4 z-30">
+      <button id="btn-go" type="button" class="go-arcade-btn" title="Đổ 2 Xúc Xắc (Phím Space)">
+        <span class="go-dice-icon">🎲</span>
+        <span class="go-label-group">
+          <span class="go-main-text">GO!</span>
+          <span id="go-subtext" class="go-sub-text">ĐỔ XÚC XẮC</span>
+        </span>
+      </button>
+    </div>
+
+    <!-- Bottom Dark Glass Bar (Đã bỏ khoảng trống giữa & căn đều 5 nút đối xứng) -->
+    <div class="w-full h-12 bg-slate-950/85 border-t border-white/15 flex items-center justify-center gap-2 sm:gap-5 px-3 pointer-events-auto" style="background: rgba(2, 6, 23, 0.90);">
+      <button id="btn-tab-props" class="flex items-center gap-1.5 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition text-xs sm:text-sm font-semibold" title="Bộ Khế Đất (Bằng Khoán) & Thế Chấp">
+        <span>📋</span>
+        <span class="hidden md:inline">Tài sản</span>
+      </button>
+
+      <div class="h-5 w-px bg-white/15"></div>
+
+      <button id="btn-tab-build" class="flex items-center gap-1.5 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition text-xs sm:text-sm font-semibold" title="Xây nhà đồng loạt / Bán nhà / Thế chấp đất">
+        <span>🔨</span>
+        <span class="hidden md:inline">Xây dựng</span>
+      </button>
+
+      <div class="h-5 w-px bg-white/15"></div>
+
+      <button id="btn-tab-log" class="flex items-center gap-1.5 bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:text-white px-3 py-1 rounded-md transition text-xs font-extrabold" title="Số bằng khoán đã có chủ / Nhật ký ván đấu">
+        <span id="tile-counter-badge">0/28 Khế Đất</span>
+      </button>
+
+      <div class="h-5 w-px bg-white/15"></div>
+
+      <button id="btn-tab-cards" class="flex items-center gap-1.5 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition text-xs sm:text-sm font-semibold" title="Bộ thẻ Cơ Hội & thẻ Khí Vận">
+        <span>🃏</span>
+        <span class="hidden md:inline">Thẻ Cơ Hội</span>
+      </button>
+
+      <div class="h-5 w-px bg-white/15"></div>
+
+      <button id="btn-tab-trade" class="flex items-center gap-1.5 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition text-xs sm:text-sm font-semibold" title="Trao đổi thỏa thuận Khế Đất & Thẻ Miễn Học Lại">
+        <span>🤝</span>
+        <span class="hidden md:inline">Giao dịch</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SIMPLE & FRIENDLY 3D CHARACTER SELECTION MODAL (2 Left/Right Carousel Buttons) -->
+  <!-- VKU BRIGHT 3D CHARACTER SELECTION MODAL -->
+  <div id="char-select-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-[0_20px_60px_rgba(15,23,42,0.28)] border border-slate-200 overflow-hidden text-slate-900 my-auto max-h-[95vh] overflow-y-auto">
+
+      <!-- Thanh ruy-băng 3 màu VKU trên đỉnh -->
+      <div class="vku-ribbon">
+        <div class="vku-ribbon-red"></div>
+        <div class="vku-ribbon-yellow"></div>
+        <div class="vku-ribbon-blue"></div>
+      </div>
+
+      <!-- Header -->
+      <div class="px-5 sm:px-7 pt-4 pb-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white">
+        <div class="flex items-center gap-3">
+          <div>
+            <h2 class="text-lg sm:text-2xl font-black tracking-tight text-slate-900">
+              CỜ TỶ PHÚ <span style="color:#D9232A;">V</span><span style="color:#eab308;">K</span><span style="color:#0052A5;">U</span> 3D
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 font-semibold">
+              Chọn nhân vật 3D &amp; nhập tên của bạn để vào bàn cờ
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-extrabold bg-blue-50 text-[#0052A5] border border-blue-200">
+            🎲 4 Người Chơi (1 Bạn + 3 Máy)
+          </span>
+          <button id="btn-modal-fullscreen" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 hover:bg-blue-100 text-[#0052A5] border border-slate-200 hover:border-blue-300 transition cursor-pointer" title="Bật/Tắt Toàn màn hình (Phím F)">
+            <span id="modal-fullscreen-icon">⛶</span>
+            <span id="modal-fullscreen-text" class="hidden sm:inline">Toàn màn hình</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Nội dung 2 cột -->
+      <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+
+        <!-- Cột trái: Sân khấu 3D nền sáng -->
+        <div class="md:col-span-7 flex flex-col">
+          <div class="relative w-full h-64 sm:h-[340px] rounded-2xl border-2 border-slate-200 overflow-hidden flex items-center justify-center"
+               style="background: radial-gradient(circle at 50% 42%, #ffffff 0%, #eff6ff 58%, #fef9c3 100%);">
+            <div class="pointer-events-none absolute w-52 h-52 rounded-full border-4 border-dashed border-blue-200/70"></div>
+            <div class="pointer-events-none absolute bottom-9 w-40 h-9 rounded-full bg-slate-900/10 blur-md"></div>
+
+            <div id="char-preview-3d" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing z-10"></div>
+
+            <!-- Ảnh 2D góc trên trái -->
+            <div class="absolute top-3 left-3 z-20 bg-white rounded-2xl p-1.5 shadow-md border-2 border-[#F5B800] pointer-events-none">
+              <img id="preview-2d-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="2D Avatar" class="w-12 h-12 object-contain max-w-full h-auto" />
+            </div>
+
+            <!-- Nút Nhún nhảy góc trên phải -->
+            <button id="btn-preview-pose" class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-amber-50 text-xs font-extrabold text-[#0052A5] border border-blue-200 shadow-sm transition">
+              ✨ Nhún nhảy
+            </button>
+
+            <!-- Nút Trái / Phải -->
+            <button id="btn-prev-char" class="carousel-arrow-btn absolute left-3 top-1/2 -translate-y-1/2 z-20" title="Nhân vật trước (Phím ⬅)">◀</button>
+            <button id="btn-next-char" class="carousel-arrow-btn absolute right-3 top-1/2 -translate-y-1/2 z-20" title="Nhân vật tiếp theo (Phím ➡)">▶</button>
+          </div>
+
+          <p class="text-[11px] text-slate-400 font-semibold text-center mt-2">
+            💡 Kéo chuột hoặc vuốt lên mô hình để xoay 360° • Dùng phím ⬅ ➡ để đổi nhanh
+          </p>
+        </div>
+
+        <!-- Cột phải: Lưới 6 nhân vật + Nhập tên + Nút Chơi -->
+        <div class="md:col-span-5 flex flex-col justify-between gap-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-black uppercase tracking-wider text-[#0052A5] flex items-center gap-1.5">
+                <span>🎭</span>
+                <span>Danh Sách Nhân Vật</span>
+              </h3>
+            </div>
+            <div id="character-grid-container" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+            <label for="input-human-player-name" class="block text-xs font-extrabold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <span class="text-[#D9232A]">✏️</span>
+              <span>Đặt Tên Của Bạn:</span>
+            </label>
+            <input id="input-human-player-name" type="text" maxlength="22" value="Lê Văn Cườm" placeholder="Nhập tên của bạn..." class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-slate-200 focus:border-[#0052A5] focus:ring-4 focus:ring-blue-100 focus:outline-none text-slate-900 font-extrabold text-sm transition" />
+          </div>
+
+          <button id="btn-apply-and-play" class="btn-play-vku w-full py-3.5 rounded-2xl text-white font-black text-base tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+            <span>▶</span>
+            <span>Bắt Đầu Chơi Ngay</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-400">
+        <span>Trường ĐH CNTT &amp; Truyền thông Việt - Hàn (VKU)</span>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#D9232A]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#F5B800]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#0052A5]"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Room Bankruptcy Shape Announcement & Effect Overlay -->
+  <div id="bankruptcy-room-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-rose-950/45 backdrop-blur-[2px] animate-pulse"></div>
+    <div id="bankruptcy-particles-box" class="absolute inset-0 overflow-hidden"></div>
+    <div class="bankrupt-shape-card relative pointer-events-auto max-w-lg w-full bg-gradient-to-r from-rose-900 via-red-700 to-rose-900 p-1 shadow-[0_0_60px_rgba(225,29,72,0.9)] border-y-4 border-amber-400">
+      <div class="bankrupt-shape-card bg-slate-950/95 px-6 py-5 text-white flex flex-col items-center text-center relative overflow-hidden">
+        <div class="text-[11px] font-black tracking-widest uppercase bg-rose-600 text-amber-200 px-3 py-0.5 rounded-full border border-amber-300/60 mb-2">
+          🚨 THÔNG BÁO PHÒNG CHƠI • PHÁ SẢN 🚨
+        </div>
+        <div class="relative my-1.5">
+          <img id="bankrupt-banner-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Avatar" class="w-20 h-20 rounded-2xl bg-white p-1 object-contain border-4 border-rose-500 shadow-xl grayscale contrast-125 max-w-full h-auto" />
+          <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded border border-amber-300 whitespace-nowrap shadow">💥 VỠ NỢ</span>
+        </div>
+        <h3 id="bankrupt-banner-title" class="text-xl sm:text-2xl font-black text-amber-300 mt-3 drop-shadow">
+          TRẦN THẢO ĐÃ PHÁ SẢN!
+        </h3>
+        <p id="bankrupt-banner-reason" class="text-xs sm:text-sm text-rose-200 font-semibold mt-1 max-w-md"></p>
+        <p id="bankrupt-banner-transfer" class="text-xs text-slate-300 mt-1"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Modal (Buy Deed / Jail Decision / Chance & Khí Vận / Debt Resolution) -->
+  <!-- Action Modal (VKU Bright Theme: Buy Deed / Jail Decision / Chance & Khí Vận / Leaderboard) -->
+  <div id="action-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="vku-action-card max-w-md w-full overflow-hidden text-slate-900 max-h-[90vh] flex flex-col">
+      <!-- Thanh ruy-băng 3 màu Đỏ - Vàng - Xanh VKU trên đỉnh -->
+      <div class="vku-ribbon shrink-0">
+        <div class="vku-ribbon-red"></div>
+        <div class="vku-ribbon-yellow"></div>
+        <div class="vku-ribbon-blue"></div>
+      </div>
+
+      <!-- Nội dung cuộn mượt -->
+      <div class="p-5 overflow-y-auto">
+        <!-- Thanh màu nhóm đất -->
+        <div id="modal-color-bar" class="h-2 rounded-full mb-3.5 bg-[#0052A5]"></div>
+
+        <!-- Tiêu đề & Nhãn nhóm đất -->
+        <div class="flex items-start justify-between gap-2.5">
+          <h3 id="modal-title" class="text-xl font-black tracking-tight text-[#0052A5] leading-snug">Mua Khế Đất</h3>
+          <span id="modal-badge" class="shrink-0 text-[11px] font-extrabold px-3 py-1 rounded-full bg-blue-50 text-[#0052A5] border border-blue-200">Nhóm Màu</span>
+        </div>
+
+        <!-- Mô tả -->
+        <p id="modal-desc" class="text-xs sm:text-sm text-slate-600 font-medium mt-1.5 leading-relaxed"></p>
+
+        <!-- Bảng chi tiết khế đất / tiền thuê -->
+        <div id="modal-stats" class="mt-3.5 space-y-2"></div>
+
+        <!-- Cụm nút hành động -->
+        <div id="modal-actions" class="mt-5 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Drawer / Panel Modal (VKU Bright Theme) -->
+  <div id="drawer-modal" class="hidden fixed inset-0 z-40 bg-slate-900/70 flex items-center justify-center p-3 sm:p-4">
+    <div class="vku-drawer-card bg-white border-2 border-blue-200 rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col text-slate-800 shadow-[0_24px_60px_rgba(15,23,42,0.28)] overflow-hidden">
+      <!-- Thanh ruy-băng 3 màu Đỏ - Vàng - Xanh VKU trên đỉnh -->
+      <div class="vku-ribbon shrink-0">
+        <div class="vku-ribbon-red"></div>
+        <div class="vku-ribbon-yellow"></div>
+        <div class="vku-ribbon-blue"></div>
+      </div>
+      <!-- Header sáng -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-blue-50/80 via-white to-amber-50/70 border-b border-slate-200 shrink-0">
+        <h3 id="drawer-title" class="text-base sm:text-lg font-black text-[#0052A5] flex items-center gap-2">📋 Bộ Khế Đất (Bằng Khoán)</h3>
+        <button id="btn-close-drawer" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-[#D9232A] text-slate-500 hover:text-white flex items-center justify-center font-black transition cursor-pointer">✕</button>
+      </div>
+      <!-- Nội dung cuộn -->
+      <div id="drawer-body" class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm bg-slate-50/70"></div>
+    </div>
+  </div>
+
+<!-- Clash of Clans Style Cloud Transition Overlay -->
+  <div id="cloud-transition-overlay" class="hidden">
+    <!-- Cụm mây bên trái -->
+    <div class="cloud-bank cloud-bank-left">
+      <div class="cloud-puff" style="width: 46vw; height: 46vw; top: -10%; left: -8%;"></div>
+      <div class="cloud-puff" style="width: 52vw; height: 52vw; top: 18%; left: 12%;"></div>
+      <div class="cloud-puff" style="width: 44vw; height: 44vw; top: 52%; left: -5%;"></div>
+      <div class="cloud-puff" style="width: 40vw; height: 40vw; top: 4%; left: 32%;"></div>
+      <div class="cloud-puff" style="width: 48vw; height: 48vw; top: 42%; left: 26%;"></div>
+    </div>
+    <!-- Cụm mây bên phải -->
+    <div class="cloud-bank cloud-bank-right">
+      <div class="cloud-puff" style="width: 48vw; height: 48vw; top: -8%; right: -6%;"></div>
+      <div class="cloud-puff" style="width: 54vw; height: 54vw; top: 20%; right: 10%;"></div>
+      <div class="cloud-puff" style="width: 45vw; height: 45vw; top: 50%; right: -8%;"></div>
+      <div class="cloud-puff" style="width: 42vw; height: 42vw; top: 6%; right: 30%;"></div>
+      <div class="cloud-puff" style="width: 46vw; height: 46vw; top: 40%; right: 24%;"></div>
+    </div>
+  </div>
+</body>
+</html>
